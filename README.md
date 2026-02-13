@@ -1,36 +1,173 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Logeral Client
 
-## Getting Started
+Next.js client app that uses **GeninAuth** for authentication. Connect to your auth backend (session cookies, email/password, Google OAuth) and protect routes with middleware.
 
-First, run the development server:
+---
+
+## Quick start
+
+### Install
+
+```bash
+npm install
+```
+
+### Run
 
 ```bash
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open **http://localhost:3000**. You’ll see the landing page; **Sign in** opens the auth popup.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+---
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## What’s what
 
-## Learn More
+| Item | Description |
+|------|-------------|
+| **Next.js app** | This repo – landing page, `/chat`, `/profile`, `/test`, protected routes |
+| **genin-auth** | Client package (in `packages/genin-auth`) – `useAuth()`, `getSessionServer()`, components |
+| **Auth backend** | Separate repo ([logeral-server](https://github.com/v7ren/logeral-server)) – Flask server with `/auth/login`, `/auth/register`, `/auth/me`, Google OAuth, etc. |
 
-To learn more about Next.js, take a look at the following resources:
+The frontend never stores passwords. It talks to the backend over `fetch(..., credentials: 'include')`; the backend sets a session cookie and returns user info from `GET /auth/me`.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+---
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Setup
 
-## Deploy on Vercel
+### 1. Environment
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+Copy the example env and set your auth backend URL:
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+```bash
+cp .env.example .env.local
+```
+
+Edit `.env.local`:
+
+```
+NEXT_PUBLIC_AUTH_BASE_URL=http://localhost:3001
+```
+
+Use your backend URL (local or production). The backend repo is [logeral-server](https://github.com/v7ren/logeral-server).
+
+### 2. Config
+
+Edit `src/genin-auth.config.ts` to set protected routes and options:
+
+```ts
+export const geninAuthConfig = createGeninAuthConfig({
+  authBaseUrl: process.env.NEXT_PUBLIC_AUTH_BASE_URL,
+  protectedPaths: ["/chat", "/profile", "/test"],
+  signInPath: "/",
+  defaultRedirectAfterLogin: "/profile",
+});
+```
+
+### 3. Run the backend
+
+The client needs a running auth backend. Clone and run [logeral-server](https://github.com/v7ren/logeral-server):
+
+```bash
+git clone https://github.com/v7ren/logeral-server.git
+cd logeral-server/backend
+pip install -r requirements.txt
+cp .env.example .env
+# Edit .env: FLASK_SECRET_KEY, FRONTEND_URL, Google OAuth vars
+python app.py
+```
+
+Backend runs at `http://localhost:3001` by default.
+
+---
+
+## How to use
+
+### Pages
+
+- **`/`** – Landing page with Sign in
+- **`/chat`** – Protected chat page
+- **`/profile`** – Protected profile page
+- **`/test`** – Protected test page
+- **`/auth/callback`** – OAuth callback (used by backend after Google sign-in)
+
+### Auth components
+
+```tsx
+import {
+  useAuth,
+  LandingLoginButton,
+  UserButton,
+  AuthPopup,
+  ProfileView,
+} from "genin-auth";
+
+// Hook
+const { user, isSignedIn, isLoading, logout } = useAuth();
+
+// Landing CTA
+<LandingLoginButton initialUser={initialUser} redirectTo="/chat" allowEmailPassword />
+
+// Header avatar + dropdown
+<UserButton />
+
+// Full profile page
+<ProfileView />
+```
+
+### Server / middleware
+
+```ts
+import { getSessionServer } from "genin-auth/server";
+import { createAuthMiddleware, getMiddlewareMatcher } from "genin-auth/server";
+import { geninAuthConfig } from "@/genin-auth.config";
+
+// Middleware protects /chat, /profile, /test
+export const middleware = createAuthMiddleware(geninAuthConfig);
+export const config = { matcher: getMiddlewareMatcher(geninAuthConfig.protectedPaths) };
+```
+
+Protected routes redirect to `/?auth=open&next=/chat` when not logged in.
+
+---
+
+## Project structure
+
+```
+logeral-client/
+├── packages/
+│   └── genin-auth/       # Auth SDK (useAuth, components, server utils)
+├── src/
+│   ├── app/
+│   │   ├── page.tsx      # Landing
+│   │   ├── chat/
+│   │   ├── profile/
+│   │   ├── test/
+│   │   └── api/auth/     # Google OAuth routes (platform-hosted mode)
+│   └── genin-auth.config.ts
+├── middleware.ts
+├── .env.example
+└── package.json
+```
+
+---
+
+## Using genin-auth in another project
+
+1. Publish `packages/genin-auth` to npm, or copy it into your project.
+2. Install: `npm install genin-auth`
+3. Add to `next.config.ts`:
+
+   ```ts
+   transpilePackages: ["genin-auth"],
+   ```
+
+4. Set `NEXT_PUBLIC_AUTH_BASE_URL` and config as above.
+
+---
+
+## Learn more
+
+- [Next.js docs](https://nextjs.org/docs)
+- [logeral-server](https://github.com/v7ren/logeral-server) – auth backend

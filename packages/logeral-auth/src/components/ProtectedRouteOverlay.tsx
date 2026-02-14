@@ -4,9 +4,20 @@ import React, { useCallback, useEffect, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import dynamic from "next/dynamic";
 import { useAuth } from "../client";
-import { getAuthBaseUrl, getGeninAuthConfig } from "../config";
+import { getAuthBaseUrl, getLogeralAuthConfig } from "../config";
 
 const AuthPopup = dynamic(() => import("./AuthPopup"), { ssr: false });
+
+export type ProtectedRouteOverlayProps = {
+  children: React.ReactNode;
+  allowEmailPassword?: boolean;
+  /** Message shown above or inside the overlay (e.g. "Please sign in to view this page"). */
+  message?: string;
+  /** Class name for the loading spinner container. */
+  loadingClassName?: string;
+};
+
+const DEFAULT_LOADING_CLASS = "min-h-screen flex items-center justify-center";
 
 /**
  * Use when protectedRouteBehavior is "in-place". Wraps protected route content;
@@ -17,15 +28,14 @@ const AuthPopup = dynamic(() => import("./AuthPopup"), { ssr: false });
 export default function ProtectedRouteOverlay({
   children,
   allowEmailPassword = false,
-}: {
-  children: React.ReactNode;
-  allowEmailPassword?: boolean;
-}) {
+  message,
+  loadingClassName = DEFAULT_LOADING_CLASS,
+}: ProtectedRouteOverlayProps) {
   const pathname = usePathname();
   const router = useRouter();
   const { user, isLoading } = useAuth();
   const authBaseUrl = getAuthBaseUrl();
-  const { googleSignInUrl, signInPath = "/" } = getGeninAuthConfig();
+  const { googleSignInUrl, signInPath = "/" } = getLogeralAuthConfig();
   const [open, setOpen] = useState(false);
 
   useEffect(() => {
@@ -50,7 +60,7 @@ export default function ProtectedRouteOverlay({
 
   if (isLoading) {
     return (
-      <div className="min-h-screen flex items-center justify-center">
+      <div className={loadingClassName}>
         <div className="h-12 w-12 rounded-full border-2 border-zinc-300 border-t-zinc-600 animate-spin" />
       </div>
     );
@@ -65,6 +75,11 @@ export default function ProtectedRouteOverlay({
         >
           {children}
         </div>
+        {message && (
+          <div className="fixed top-6 left-1/2 -translate-x-1/2 z-[60] px-4 py-2 rounded-lg bg-zinc-900/90 text-zinc-100 text-sm shadow-lg max-w-md text-center">
+            {message}
+          </div>
+        )}
         <AuthPopup
           open={open}
           onOpenChange={handleOpenChange}

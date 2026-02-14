@@ -6,10 +6,31 @@ import { User, Mail, ArrowRight, Pencil, Check, X } from "lucide-react";
 import { useAuth } from "../client";
 import { UserButton } from "./UserButton";
 
+export type ProfileViewProps = {
+  showApiKeys?: boolean;
+  /** Page title in header. Default: "Profile". */
+  title?: string;
+  /** Save button label. Default: "Save". */
+  saveLabel?: string;
+  /** Cancel button label. Default: "Cancel". */
+  cancelLabel?: string;
+  /** Bottom CTA link label (e.g. "Dashboard", "Back to home"). Used only when ctaHref is set. */
+  ctaLabel?: string;
+  /** Bottom CTA link href. When not set, defaults to "/" (Back to home). Set to empty string to hide the link. */
+  ctaHref?: string;
+};
+
 /**
  * Default profile view. Use in your app's profile page, e.g. src/app/profile/page.tsx
  */
-export default function ProfileView({ showApiKeys = false }: { showApiKeys?: boolean }) {
+export default function ProfileView({
+  showApiKeys = false,
+  title = "Profile",
+  saveLabel = "Save",
+  cancelLabel = "Cancel",
+  ctaLabel = "Back to home",
+  ctaHref = "/",
+}: ProfileViewProps) {
   const { user, isLoading, updateProfile, refetch } = useAuth();
   const [editingName, setEditingName] = useState(false);
   const [nameInput, setNameInput] = useState("");
@@ -64,7 +85,7 @@ export default function ProfileView({ showApiKeys = false }: { showApiKeys?: boo
   return (
     <main className="min-h-screen p-6 flex flex-col">
       <header className="flex items-center justify-between border-b border-zinc-200 dark:border-zinc-800 pb-4 mb-8">
-        <h1 className="text-lg font-medium text-zinc-900 dark:text-zinc-100">Profile</h1>
+        <h1 className="text-lg font-medium text-zinc-900 dark:text-zinc-100">{title}</h1>
         <UserButton showApiKeys={showApiKeys} />
       </header>
 
@@ -102,7 +123,7 @@ export default function ProfileView({ showApiKeys = false }: { showApiKeys?: boo
                       className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900 text-sm font-medium hover:opacity-90 disabled:opacity-50"
                     >
                       <Check className="w-3.5 h-3.5" />
-                      Save
+                      {saveLabel}
                     </button>
                     <button
                       onClick={cancelEdit}
@@ -110,7 +131,7 @@ export default function ProfileView({ showApiKeys = false }: { showApiKeys?: boo
                       className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-zinc-300 dark:border-zinc-600 text-zinc-700 dark:text-zinc-300 text-sm hover:bg-zinc-100 dark:hover:bg-zinc-800 disabled:opacity-50"
                     >
                       <X className="w-3.5 h-3.5" />
-                      Cancel
+                      {cancelLabel}
                     </button>
                   </div>
                 </div>
@@ -139,13 +160,15 @@ export default function ProfileView({ showApiKeys = false }: { showApiKeys?: boo
           </div>
         </div>
 
-        <Link
-          href="/"
-          className="mt-6 flex items-center justify-center gap-2 w-full py-3 px-4 rounded-lg bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900 font-medium hover:opacity-90 transition-opacity"
-        >
-          Back to home
-          <ArrowRight className="w-4 h-4" />
-        </Link>
+        {ctaHref != null && ctaHref !== "" && (
+          <Link
+            href={ctaHref}
+            className="mt-6 flex items-center justify-center gap-2 w-full py-3 px-4 rounded-lg bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900 font-medium hover:opacity-90 transition-opacity"
+          >
+            {ctaLabel}
+            <ArrowRight className="w-4 h-4" />
+          </Link>
+        )}
       </div>
     </main>
   );

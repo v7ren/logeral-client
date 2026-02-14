@@ -1,6 +1,6 @@
 "use client";
 
-import { ProtectedRouteOverlay } from "genin-auth";
+import { ProtectedRouteOverlay } from "logeral-auth";
 
 export default function TestLayout({
   children,

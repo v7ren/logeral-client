@@ -30,19 +30,17 @@ yarn-debug.log*
 yarn-error.log*
 .pnpm-debug.log*
 
-# env files (can opt-in for committing if needed)
-.env*
-!.env.example
 
 # vercel
 .vercel
 
 # server (lives in separate repo: logeral-server)
-/genin-server/
+/logeral-server/
 
 # local / temp
 .cursor/
 temp
+.env.local
 
 # typescript
 *.tsbuildinfo

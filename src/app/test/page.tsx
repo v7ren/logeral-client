@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from 'react';
+import { useSearchParams } from 'next/navigation';
 import { motion, useScroll, useTransform } from 'framer-motion';
 import { 
   Zap, 
@@ -15,6 +16,7 @@ import {
   Linkedin,
   ChevronRight
 } from 'lucide-react';
+import { LandingLoginButton } from 'logeral-auth';
 
 // Custom mixed border radius utility
 const corners = {
@@ -27,6 +29,9 @@ const corners = {
 const Navbar = () => {
   const [isScrolled, setIsScrolled] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const searchParams = useSearchParams();
+  const openAuth = searchParams.get('auth') === 'open';
+  const nextPath = searchParams.get('next') ?? '/test';
 
   useEffect(() => {
     const handleScroll = () => setIsScrolled(window.scrollY > 50);
@@ -71,12 +76,14 @@ const Navbar = () => {
             animate={{ opacity: 1, x: 0 }}
             className="hidden md:flex items-center gap-4"
           >
-            <button className="text-sm font-medium text-zinc-600 hover:text-zinc-900 transition-colors">
-              Sign in
-            </button>
-            <button className={`px-5 py-2.5 bg-zinc-900 text-zinc-50 text-sm font-medium ${corners.mixedAlt} hover:bg-zinc-800 transition-all hover:shadow-lg hover:shadow-zinc-900/10`}>
-              Get Started
-            </button>
+            <LandingLoginButton
+              initialOpenAuth={openAuth}
+              redirectTo={nextPath}
+              allowEmailPassword
+              signInLabel="Get started"
+              className={`px-5 py-2.5 bg-zinc-900 text-zinc-50 text-sm font-medium ${corners.mixedAlt} hover:bg-zinc-800 transition-all hover:shadow-lg hover:shadow-zinc-900/10`}
+              signedInDisplay="user-button"
+            />
           </motion.div>
 
           <button 
@@ -97,10 +104,20 @@ const Navbar = () => {
         >
           <div className="px-6 py-4 space-y-3">
             {['Features', 'Integrations', 'Pricing', 'Docs'].map((item) => (
-              <a key={item} href="#" className="block text-zinc-600 font-medium py-2">
+              <a key={item} href={`#${item.toLowerCase()}`} className="block text-zinc-600 font-medium py-2">
                 {item}
               </a>
             ))}
+            <div className="pt-2 border-t border-zinc-200">
+              <LandingLoginButton
+                initialOpenAuth={openAuth}
+                redirectTo={nextPath}
+                allowEmailPassword
+                signInLabel="Get started"
+                signedInDisplay="user-button"
+                className="w-full text-left px-0 py-2 text-zinc-600 font-medium hover:text-zinc-900 bg-transparent"
+              />
+            </div>
           </div>
         </motion.div>
       )}

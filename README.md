@@ -1,6 +1,6 @@
 # Logeral Client
 
-Next.js client app that uses **GeninAuth** for authentication. Connect to your auth backend (session cookies, email/password, Google OAuth) and protect routes with middleware.
+Next.js client app that uses **Logeral** for authentication. Connect to your auth backend (session cookies, email/password, Google OAuth) and protect routes with middleware.
 
 ---
 
@@ -27,7 +27,7 @@ Open **http://localhost:3000**. You’ll see the landing page; **Sign in** opens
 | Item | Description |
 |------|-------------|
 | **Next.js app** | This repo – landing page, `/chat`, `/profile`, `/test`, protected routes |
-| **genin-auth** | Client package (in `packages/genin-auth`) – `useAuth()`, `getSessionServer()`, components |
+| **logeral-auth** | Client package (in `packages/logeral-auth`) – `useAuth()`, `getSessionServer()`, components |
 | **Auth backend** | Separate repo ([logeral-server](https://github.com/v7ren/logeral-server)) – Flask server with `/auth/login`, `/auth/register`, `/auth/me`, Google OAuth, etc. |
 
 The frontend never stores passwords. It talks to the backend over `fetch(..., credentials: 'include')`; the backend sets a session cookie and returns user info from `GET /auth/me`.
@@ -54,10 +54,12 @@ Use your backend URL (local or production). The backend repo is [logeral-server]
 
 ### 2. Config
 
-Edit `src/genin-auth.config.ts` to set protected routes and options:
+Edit `src/logeral-auth.config.ts` to set protected routes and options:
 
 ```ts
-export const geninAuthConfig = createGeninAuthConfig({
+import { createLogeralAuthConfig } from "logeral-auth";
+
+export const logeralAuthConfig = createLogeralAuthConfig({
   authBaseUrl: process.env.NEXT_PUBLIC_AUTH_BASE_URL,
   protectedPaths: ["/chat", "/profile", "/test"],
   signInPath: "/",
@@ -101,7 +103,7 @@ import {
   UserButton,
   AuthPopup,
   ProfileView,
-} from "genin-auth";
+} from "logeral-auth";
 
 // Hook
 const { user, isSignedIn, isLoading, logout } = useAuth();
@@ -119,13 +121,13 @@ const { user, isSignedIn, isLoading, logout } = useAuth();
 ### Server / middleware
 
 ```ts
-import { getSessionServer } from "genin-auth/server";
-import { createAuthMiddleware, getMiddlewareMatcher } from "genin-auth/server";
-import { geninAuthConfig } from "@/genin-auth.config";
+import { getSessionServer } from "logeral-auth/server";
+import { createAuthMiddleware, getMiddlewareMatcher } from "logeral-auth/server";
+import { logeralAuthConfig } from "@/logeral-auth.config";
 
 // Middleware protects /chat, /profile, /test
-export const middleware = createAuthMiddleware(geninAuthConfig);
-export const config = { matcher: getMiddlewareMatcher(geninAuthConfig.protectedPaths) };
+export const middleware = createAuthMiddleware(logeralAuthConfig);
+export const config = { matcher: getMiddlewareMatcher(logeralAuthConfig.protectedPaths) };
 ```
 
 Protected routes redirect to `/?auth=open&next=/chat` when not logged in.
@@ -137,7 +139,7 @@ Protected routes redirect to `/?auth=open&next=/chat` when not logged in.
 ```
 logeral-client/
 ├── packages/
-│   └── genin-auth/       # Auth SDK (useAuth, components, server utils)
+│   └── logeral-auth/       # Auth SDK (useAuth, components, server utils)
 ├── src/
 │   ├── app/
 │   │   ├── page.tsx      # Landing
@@ -145,7 +147,7 @@ logeral-client/
 │   │   ├── profile/
 │   │   ├── test/
 │   │   └── api/auth/     # Google OAuth routes (platform-hosted mode)
-│   └── genin-auth.config.ts
+│   └── logeral-auth.config.ts
 ├── middleware.ts
 ├── .env.example
 └── package.json
@@ -153,14 +155,14 @@ logeral-client/
 
 ---
 
-## Using genin-auth in another project
+## Using logeral-auth in another project
 
-1. Publish `packages/genin-auth` to npm, or copy it into your project.
-2. Install: `npm install genin-auth`
+1. Publish `packages/logeral-auth` to npm, or copy it into your project.
+2. Install: `npm install logeral-auth`
 3. Add to `next.config.ts`:
 
    ```ts
-   transpilePackages: ["genin-auth"],
+   transpilePackages: ["logeral-auth"],
    ```
 
 4. Set `NEXT_PUBLIC_AUTH_BASE_URL` and config as above.

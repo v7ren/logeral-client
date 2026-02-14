@@ -1,8 +1,8 @@
 {
-  "name": "genin-auth",
+  "name": "logeral-auth",
   "version": "0.1.0",
   "private": true,
-  "description": "GeninAuth client: components and lib for Next.js apps using the GeninAuth (backend) server",
+  "description": "Logeral auth client: components and lib for Next.js apps using the Logeral auth backend",
   "bin": "./src/cli.js",
   "main": "./src/index.ts",
   "types": "./src/index.ts",

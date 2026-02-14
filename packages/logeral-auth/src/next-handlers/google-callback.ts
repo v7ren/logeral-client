@@ -3,7 +3,7 @@
  * builds signed token, redirects to backend /auth/verified-login. Backend sets session
  * and redirects to sessionCallbackPath (e.g. /api/auth/session-callback?next=...).
  * Env: GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, GOOGLE_CALLBACK_URL,
- *      GENIN_VERIFIED_LOGIN_SECRET, NEXT_PUBLIC_AUTH_BASE_URL,
+ *      LOGERAL_VERIFIED_LOGIN_SECRET, NEXT_PUBLIC_AUTH_BASE_URL,
  *      NEXT_PUBLIC_APP_URL (optional). Session callback path is /api/auth/session-callback by default.
  */
 import { NextRequest, NextResponse } from "next/server";
@@ -26,7 +26,7 @@ export async function GET(req: NextRequest) {
   const clientSecret = process.env.GOOGLE_CLIENT_SECRET;
   const callbackUrl = process.env.GOOGLE_CALLBACK_URL;
   const secret =
-    process.env.GENIN_VERIFIED_LOGIN_SECRET || process.env.VERIFIED_LOGIN_SECRET;
+    process.env.LOGERAL_VERIFIED_LOGIN_SECRET || process.env.VERIFIED_LOGIN_SECRET;
   const authBase = process.env.NEXT_PUBLIC_AUTH_BASE_URL;
   const appUrl = (process.env.NEXT_PUBLIC_APP_URL || req.nextUrl.origin).replace(
     /\/$/,
@@ -37,7 +37,7 @@ export async function GET(req: NextRequest) {
     return NextResponse.json(
       {
         error:
-          "Missing config. Set GOOGLE_*, GENIN_VERIFIED_LOGIN_SECRET, NEXT_PUBLIC_AUTH_BASE_URL in your app .env.",
+          "Missing config. Set GOOGLE_*, LOGERAL_VERIFIED_LOGIN_SECRET, NEXT_PUBLIC_AUTH_BASE_URL in your app .env.",
       },
       { status: 503 }
     );
@@ -112,7 +112,7 @@ export async function GET(req: NextRequest) {
 
   const redirectUri = `${appUrl}${SESSION_CALLBACK_PATH}?next=${encodeURIComponent(next)}`;
   let platformUrl = `${authBase}/auth/verified-login?token=${encodeURIComponent(token)}&redirect_uri=${encodeURIComponent(redirectUri)}`;
-  const pk = process.env.GENIN_PUBLISHABLE_KEY || process.env.NEXT_PUBLIC_GENIN_PUBLISHABLE_KEY;
+  const pk = process.env.LOGERAL_PUBLISHABLE_KEY || process.env.NEXT_PUBLIC_LOGERAL_PUBLISHABLE_KEY;
   if (pk && pk.startsWith("pk_")) {
     platformUrl += `&pk=${encodeURIComponent(pk)}`;
   }

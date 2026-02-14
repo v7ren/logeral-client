@@ -1,12 +1,12 @@
 /**
- * Server-only auth for GeninAuth. Use in Server Components, Route Handlers, and middleware.
+ * Server-only auth for Logeral. Use in Server Components, Route Handlers, and middleware.
  * For client components use getSession() and useAuth() from the main package.
  */
 
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
-import type { GeninAuthConfig } from "./config";
-import { createGeninAuthConfig, getMiddlewareMatcher } from "./config";
+import type { LogeralAuthConfig } from "./config";
+import { createLogeralAuthConfig, getMiddlewareMatcher } from "./config";
 
 const DEFAULT_BASE =
   typeof process !== "undefined" && process.env?.NEXT_PUBLIC_AUTH_BASE_URL
@@ -45,7 +45,7 @@ export type GetSessionServerOptions = {
 };
 
 /**
- * Get current user from GeninAuth backend (GET /auth/me). Pass the Cookie header from the request.
+ * Get current user from Logeral auth backend (GET /auth/me). Pass the Cookie header from the request.
  * Optionally pass authBaseUrl (e.g. from your config) so the backend URL is consistent with middleware.
  */
 export async function getSessionServer(
@@ -76,12 +76,12 @@ export async function getSessionServer(
  *
  * @example
  * // middleware.ts
- * import { createAuthMiddleware, getMiddlewareMatcher } from "genin-auth/server";
- * import { geninAuthConfig } from "./genin-auth.config";
- * export const middleware = createAuthMiddleware(geninAuthConfig);
- * export const config = { matcher: getMiddlewareMatcher(geninAuthConfig.protectedPaths) };
+ * import { createAuthMiddleware, getMiddlewareMatcher } from "logeral-auth/server";
+ * import { logeralAuthConfig } from "./logeral-auth.config";
+ * export const middleware = createAuthMiddleware(logeralAuthConfig);
+ * export const config = { matcher: getMiddlewareMatcher(logeralAuthConfig.protectedPaths) };
  */
-export function createAuthMiddleware(config: GeninAuthConfig) {
+export function createAuthMiddleware(config: LogeralAuthConfig) {
   const {
     authBaseUrl,
     signInPath = "/",
@@ -110,6 +110,6 @@ export function createAuthMiddleware(config: GeninAuthConfig) {
   };
 }
 
-/** Re-export so apps can do: import { getMiddlewareMatcher } from "genin-auth/server" */
-export { getMiddlewareMatcher, createGeninAuthConfig };
-export type { GeninAuthConfig } from "./config";
+/** Re-export so apps can do: import { getMiddlewareMatcher } from "logeral-auth/server" */
+export { getMiddlewareMatcher, createLogeralAuthConfig };
+export type { LogeralAuthConfig } from "./config";

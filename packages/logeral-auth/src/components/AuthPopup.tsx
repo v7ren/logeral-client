@@ -2,6 +2,7 @@
 
 import React, { useEffect, useMemo, useState } from "react";
 import { Mail, Lock, ArrowRight, Github, Loader2, User, X } from "lucide-react";
+import { getLogeralAuthConfig } from "../config";
 import type { Theme, Mode } from "./types";
 
 const AUTH_BASE =
@@ -9,7 +10,7 @@ const AUTH_BASE =
     ? process.env.NEXT_PUBLIC_AUTH_BASE_URL
     : "https://3001.v7ren.com";
 
-export default function AuthPopup(props: {
+export type AuthPopupProps = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   authBaseUrl?: string;
@@ -20,19 +21,46 @@ export default function AuthPopup(props: {
   allowEmailPassword?: boolean;
   /** When set, called after successful login instead of redirecting (e.g. for in-place overlay to reload). */
   onLoginSuccess?: () => void;
-}) {
+  /** Sign in submit button label. Default: "Sign In". */
+  signInButtonLabel?: string;
+  /** Register submit button label. Default: "Register". */
+  registerButtonLabel?: string;
+  /** Label between email form and social buttons. Default: "or continue with". */
+  orContinueWithLabel?: string;
+  /** Show Google button. Default: true. */
+  showGoogle?: boolean;
+  /** Optional title at top of modal (e.g. "Sign in to continue"). */
+  title?: string;
+  /** When set, show "Sign in to {appName}" as title (used when title is not set). */
+  appName?: string;
+  /** When set, show logo image at top of modal (height 32px). */
+  logoUrl?: string;
+};
+
+export default function AuthPopup(props: AuthPopupProps) {
+  const config = typeof window !== "undefined" ? getLogeralAuthConfig() : null;
   const {
     open,
     onOpenChange,
     authBaseUrl = AUTH_BASE,
     redirectTo = "/",
     googleSignInUrl,
-    defaultTheme = "dark",
+    defaultTheme,
     allowEmailPassword = false,
     onLoginSuccess,
+    signInButtonLabel = "Sign In",
+    registerButtonLabel = "Register",
+    orContinueWithLabel = "or continue with",
+    showGoogle = true,
+    title: titleProp,
+    appName,
+    logoUrl,
   } = props;
 
-  const [theme, setTheme] = useState<Theme>(defaultTheme);
+  const defaultThemeResolved = defaultTheme ?? config?.defaultAuthPopupTheme ?? "dark";
+  const [theme, setTheme] = useState<Theme>(defaultThemeResolved);
+  const title = titleProp ?? (appName ?? config?.authPopupAppName ? `Sign in to ${appName ?? config?.authPopupAppName}` : undefined);
+  const logo = logoUrl ?? config?.authPopupLogoUrl;
 
   useEffect(() => {
     if (!open) return;
@@ -78,6 +106,18 @@ export default function AuthPopup(props: {
             <X className="w-4 h-4" />
           </button>
           <div className="relative p-4">
+            {(logo || title) && (
+              <div className="flex flex-col items-center gap-2 mb-4">
+                {logo && (
+                  <img src={logo} alt="" className="h-8 w-auto object-contain" />
+                )}
+                {title && (
+                  <h2 className={`text-sm font-medium ${theme === "dark" ? "text-zinc-200" : "text-zinc-900"}`}>
+                    {title}
+                  </h2>
+                )}
+              </div>
+            )}
             <AnimatedLoginForm
               theme={theme}
               authBaseUrl={authBaseUrl}
@@ -86,6 +126,10 @@ export default function AuthPopup(props: {
               allowEmailPassword={allowEmailPassword}
               onDone={() => onOpenChange(false)}
               onLoginSuccess={onLoginSuccess}
+              signInButtonLabel={signInButtonLabel}
+              registerButtonLabel={registerButtonLabel}
+              orContinueWithLabel={orContinueWithLabel}
+              showGoogle={showGoogle}
             />
           </div>
         </div>
@@ -102,8 +146,24 @@ function AnimatedLoginForm(props: {
   allowEmailPassword: boolean;
   onDone: () => void;
   onLoginSuccess?: () => void;
+  signInButtonLabel: string;
+  registerButtonLabel: string;
+  orContinueWithLabel: string;
+  showGoogle: boolean;
 }) {
-  const { theme, authBaseUrl, redirectTo, googleSignInUrl, allowEmailPassword, onDone, onLoginSuccess } = props;
+  const {
+    theme,
+    authBaseUrl,
+    redirectTo,
+    googleSignInUrl,
+    allowEmailPassword,
+    onDone,
+    onLoginSuccess,
+    signInButtonLabel,
+    registerButtonLabel,
+    orContinueWithLabel,
+    showGoogle,
+  } = props;
 
   const [isVisible, setIsVisible] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
@@ -331,37 +391,41 @@ function AnimatedLoginForm(props: {
               </div>
             </div>
 
-            <div className="relative flex items-center py-2">
-              <div className={`flex-grow border-t ${styles.dividerColor}`} />
-              <span className={`flex-shrink-0 mx-2 text-[9px] uppercase tracking-widest ${isDark ? "text-zinc-600" : "text-zinc-400"}`}>
-                Or
-              </span>
-              <div className={`flex-grow border-t ${styles.dividerColor}`} />
-            </div>
+            {showGoogle && (
+              <>
+                <div className="relative flex items-center py-2">
+                  <div className={`flex-grow border-t ${styles.dividerColor}`} />
+                  <span className={`flex-shrink-0 mx-2 text-[9px] uppercase tracking-widest ${isDark ? "text-zinc-600" : "text-zinc-400"}`}>
+                    {orContinueWithLabel}
+                  </span>
+                  <div className={`flex-grow border-t ${styles.dividerColor}`} />
+                </div>
 
-            <div className="grid grid-cols-2 gap-3">
-              <button
-                type="button"
-                onClick={startGoogle}
-                className={`flex items-center justify-center gap-2 py-2 px-4 border transition-all text-[10px] uppercase tracking-wider group ${styles.socialBtn}`}
-              >
-                <svg className="w-3.5 h-3.5" viewBox="0 0 24 24">
-                  <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4" />
-                  <path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853" />
-                  <path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" fill="#FBBC05" />
-                  <path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335" />
-                </svg>
-                <span>Google</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => alert("GitHub OAuth not wired yet")}
-                className={`flex items-center justify-center gap-2 py-2 px-4 border transition-all text-[10px] uppercase tracking-wider group ${styles.socialBtn}`}
-              >
-                <Github className={`w-3.5 h-3.5 transition-colors ${isDark ? "text-zinc-500 group-hover:text-white" : "text-zinc-400 group-hover:text-zinc-600"}`} />
-                <span>Github</span>
-              </button>
-            </div>
+                <div className="grid grid-cols-2 gap-3">
+                  <button
+                    type="button"
+                    onClick={startGoogle}
+                    className={`flex items-center justify-center gap-2 py-2 px-4 border transition-all text-[10px] uppercase tracking-wider group ${styles.socialBtn}`}
+                  >
+                    <svg className="w-3.5 h-3.5" viewBox="0 0 24 24">
+                      <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4" />
+                      <path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853" />
+                      <path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" fill="#FBBC05" />
+                      <path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335" />
+                    </svg>
+                    <span>Google</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => alert("GitHub OAuth not wired yet")}
+                    className={`flex items-center justify-center gap-2 py-2 px-4 border transition-all text-[10px] uppercase tracking-wider group ${styles.socialBtn}`}
+                  >
+                    <Github className={`w-3.5 h-3.5 transition-colors ${isDark ? "text-zinc-500 group-hover:text-white" : "text-zinc-400 group-hover:text-zinc-600"}`} />
+                    <span>Github</span>
+                  </button>
+                </div>
+              </>
+            )}
 
             <button
               type="submit"
@@ -372,7 +436,7 @@ function AnimatedLoginForm(props: {
                 <Loader2 className="w-3.5 h-3.5 animate-spin" />
               ) : (
                 <>
-                  {isLogin ? "Sign In" : "Register"} <ArrowRight className="w-3 h-3" />
+                  {isLogin ? signInButtonLabel : registerButtonLabel} <ArrowRight className="w-3 h-3" />
                 </>
               )}
             </button>

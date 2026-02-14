@@ -1,7 +1,7 @@
 import { cookies } from "next/headers";
-import { LandingLoginButton } from "genin-auth";
-import { getSessionServer } from "genin-auth/server";
-import { geninAuthConfig } from "@/genin-auth.config";
+import { LandingLoginButton } from "logeral-auth";
+import { getSessionServer } from "logeral-auth/server";
+import { logeralAuthConfig } from "@/logeral-auth.config";
 
 export default async function Page({
   searchParams,
@@ -10,7 +10,7 @@ export default async function Page({
 }) {
   const params = await searchParams;
   const openAuth = params.auth === "open";
-  const nextPath = params.next ?? geninAuthConfig.defaultRedirectAfterLogin ?? "/";
+  const nextPath = params.next ?? logeralAuthConfig.defaultRedirectAfterLogin ?? "/";
 
   const cookieStore = await cookies();
   const cookieHeader = cookieStore
@@ -23,12 +23,15 @@ export default async function Page({
     <main className="min-h-screen p-10">
       <h1 className="text-3xl font-semibold">Landing</h1>
       <div className="mt-6">
-        <LandingLoginButton
-          initialOpenAuth={openAuth}
-          redirectTo={nextPath}
-          initialUser={initialUser}
-          allowEmailPassword
-        />
+      <LandingLoginButton
+        initialOpenAuth={openAuth}
+        redirectTo={nextPath}
+        initialUser={initialUser}
+        allowEmailPassword
+        signInLabel="Get started"
+        className="rounded-full bg-blue-600 px-6 py-2 text-white hover:bg-blue-700"
+        signedInDisplay="user-button"
+      />
       </div>
     </main>
   );

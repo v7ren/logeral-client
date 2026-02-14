@@ -14,8 +14,8 @@ export async function GET(req: NextRequest) {
     (process.env.NEXT_PUBLIC_AUTH_BASE_URL || "").replace(/\/$/, "") ||
     "https://3001.v7ren.com";
   const pk =
-    process.env.GENIN_PUBLISHABLE_KEY ||
-    process.env.NEXT_PUBLIC_GENIN_PUBLISHABLE_KEY ||
+    process.env.LOGERAL_PUBLISHABLE_KEY ||
+    process.env.NEXT_PUBLIC_LOGERAL_PUBLISHABLE_KEY ||
     "";
 
   const next = req.nextUrl.searchParams.get("next") || "/";

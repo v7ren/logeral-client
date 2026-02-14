@@ -1,11 +1,11 @@
 /**
- * GeninAuth client config. Set once (e.g. from your app's config file or env) so the same
+ * Logeral auth client config. Set once (e.g. from your app's config file or env) so the same
  * settings drive middleware, session checks, and components. OAuth secrets (Google client
  * secret, etc.) stay in your backend .env only; this config is for URLs and route rules.
  */
 
-export type GeninAuthConfig = {
-  /** GeninAuth backend URL (e.g. https://3001.v7ren.com). Used for /auth/me, /auth/login, etc. */
+export type LogeralAuthConfig = {
+  /** Logeral auth backend URL (e.g. https://3001.v7ren.com). Used for /auth/me, /auth/login, etc. */
   authBaseUrl: string;
   /**
    * Paths that require a signed-in user. Middleware redirects to signInPath if not authenticated.
@@ -39,17 +39,37 @@ export type GeninAuthConfig = {
    */
   protectedRouteBehavior?: "redirect" | "in-place";
   /**
-   * Publishable key (pk_xxx) from Genin dashboard. Identifies your application for verified-login and /auth/*.
-   * Set GENIN_PUBLISHABLE_KEY in env or pass here. Optional: omit for single-tenant / default app.
+   * Publishable key (pk_xxx) from Logeral dashboard. Identifies your application for verified-login and /auth/*.
+   * Set LOGERAL_PUBLISHABLE_KEY in env or pass here. Optional: omit for single-tenant / default app.
    */
   publishableKey?: string;
   /**
    * Secret key (sk_xxx) for server-side only. Do not expose to the browser. Used when calling backend from API routes.
    */
   secretKey?: string;
+  /** Where to redirect after logout (e.g. "/" or signInPath). Used by SignOutButton when redirectTo prop is not set. */
+  logoutRedirectPath?: string;
+  /** Default href for ProfileLink when href prop is not set (e.g. "/profile"). */
+  defaultProfileHref?: string;
+  /** Default label for LandingLoginButton sign-in button (e.g. "Sign in"). Props override. */
+  defaultSignInLabel?: string;
+  /** Default label for LandingLoginButton when signed in (e.g. "Profile"). Props override. */
+  defaultSignedInLabel?: string;
+  /** Default href for LandingLoginButton when signed in (e.g. "/profile"). Props override. */
+  defaultSignedInHref?: string;
+  /** Default signed-in display: "link" or "user-button". Props override. */
+  defaultSignedInDisplay?: "link" | "user-button";
+  /** Default theme for AuthPopup: "dark" | "light". Can be overridden by AuthPopup defaultTheme prop. */
+  defaultAuthPopupTheme?: "dark" | "light";
+  /** App name shown in AuthPopup when appName prop not set (e.g. "Sign in to MyApp"). */
+  authPopupAppName?: string;
+  /** Logo URL shown at top of AuthPopup when logoUrl prop not set. */
+  authPopupLogoUrl?: string;
+  /** When set (ms), useAuth refetches session on this interval. Default 0 = no refetch. */
+  refetchInterval?: number;
 };
 
-const DEFAULT_CONFIG: GeninAuthConfig = {
+const DEFAULT_CONFIG: LogeralAuthConfig = {
   authBaseUrl: "https://3001.v7ren.com",
   protectedPaths: [],
   signInPath: "/",
@@ -58,32 +78,32 @@ const DEFAULT_CONFIG: GeninAuthConfig = {
   protectedRouteBehavior: "redirect",
 };
 
-/** Module-level config (set by app via setGeninAuthConfig or createGeninAuthConfig). */
-let appConfig: GeninAuthConfig | null = null;
+/** Module-level config (set by app via setLogeralAuthConfig or createLogeralAuthConfig). */
+let appConfig: LogeralAuthConfig | null = null;
 
 /**
  * Create config with defaults. Use in your app's config file so you only set what you need.
- * Env: NEXT_PUBLIC_AUTH_BASE_URL, optional GENIN_PROTECTED_PATHS (comma-separated).
+ * Env: NEXT_PUBLIC_AUTH_BASE_URL, optional LOGERAL_PROTECTED_PATHS (comma-separated).
  */
-export function createGeninAuthConfig(
-  overrides: Partial<GeninAuthConfig> & { authBaseUrl?: string }
-): GeninAuthConfig {
+export function createLogeralAuthConfig(
+  overrides: Partial<LogeralAuthConfig> & { authBaseUrl?: string }
+): LogeralAuthConfig {
   const fromEnv = {
     authBaseUrl:
       typeof process !== "undefined" && process.env?.NEXT_PUBLIC_AUTH_BASE_URL
         ? process.env.NEXT_PUBLIC_AUTH_BASE_URL
         : DEFAULT_CONFIG.authBaseUrl,
     protectedPaths:
-      typeof process !== "undefined" && process.env?.GENIN_PROTECTED_PATHS
-        ? process.env.GENIN_PROTECTED_PATHS.split(",").map((p) => p.trim()).filter(Boolean)
+      typeof process !== "undefined" && process.env?.LOGERAL_PROTECTED_PATHS
+        ? process.env.LOGERAL_PROTECTED_PATHS.split(",").map((p) => p.trim()).filter(Boolean)
         : undefined,
     publishableKey:
       typeof process !== "undefined"
-        ? (process.env.GENIN_PUBLISHABLE_KEY || process.env.NEXT_PUBLIC_GENIN_PUBLISHABLE_KEY)
+        ? (process.env.LOGERAL_PUBLISHABLE_KEY || process.env.NEXT_PUBLIC_LOGERAL_PUBLISHABLE_KEY)
         : undefined,
-    secretKey: typeof process !== "undefined" ? process.env.GENIN_SECRET_KEY : undefined,
+    secretKey: typeof process !== "undefined" ? process.env.LOGERAL_SECRET_KEY : undefined,
   };
-  const merged: GeninAuthConfig = {
+  const merged: LogeralAuthConfig = {
     ...DEFAULT_CONFIG,
     ...fromEnv,
     ...overrides,
@@ -96,16 +116,16 @@ export function createGeninAuthConfig(
  * Set config (e.g. in root layout or a provider). Use this so client-side code (getAuthBaseUrl,
  * components) uses the same authBaseUrl and sign-in URL as your middleware.
  */
-export function setGeninAuthConfig(config: GeninAuthConfig | Partial<GeninAuthConfig>): void {
+export function setLogeralAuthConfig(config: LogeralAuthConfig | Partial<LogeralAuthConfig>): void {
   appConfig = { ...DEFAULT_CONFIG, ...appConfig, ...config };
 }
 
 /**
  * Get current config. Returns defaults + any set values. Used by middleware and server helpers.
  */
-export function getGeninAuthConfig(): GeninAuthConfig {
+export function getLogeralAuthConfig(): LogeralAuthConfig {
   if (appConfig) return { ...DEFAULT_CONFIG, ...appConfig };
-  return createGeninAuthConfig({});
+  return createLogeralAuthConfig({});
 }
 
 /**

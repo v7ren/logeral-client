@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
-import { GeninAuthConfigProvider } from "genin-auth";
-import { geninAuthConfig } from "@/genin-auth.config";
+import { LogeralAuthConfigProvider } from "logeral-auth";
+import { logeralAuthConfig } from "@/logeral-auth.config";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -29,9 +29,9 @@ export default function RootLayout({
       <body
         className={`${geistSans.variable} ${geistMono.variable} antialiased`}
       >
-        <GeninAuthConfigProvider config={geninAuthConfig}>
+        <LogeralAuthConfigProvider config={logeralAuthConfig}>
           {children}
-        </GeninAuthConfigProvider>
+        </LogeralAuthConfigProvider>
       </body>
     </html>
   );

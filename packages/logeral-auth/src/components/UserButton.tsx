@@ -1,10 +1,41 @@
 "use client";
 
 import React, { useState, useRef, useEffect } from "react";
+import Link from "next/link";
 import { User, LogOut, Key, ChevronDown, Copy, Check } from "lucide-react";
 import { useAuth, useApiKeys } from "../client";
 
-export function UserButton({ showApiKeys = false }: { showApiKeys?: boolean }) {
+export type UserButtonProps = {
+  showApiKeys?: boolean;
+  /** Sign out button label. Default: "Sign out". */
+  signOutLabel?: string;
+  /** Manage API Keys menu item label. Default: "Manage API Keys". */
+  manageApiKeysLabel?: string;
+  /** When set, show a Profile link above Sign out in the dropdown. */
+  profileHref?: string;
+  /** Label for the profile link. Default: "Profile". */
+  profileLabel?: string;
+  /** Class name for the trigger button wrapper. */
+  className?: string;
+  /** Class name for the dropdown panel. */
+  dropdownClassName?: string;
+};
+
+const DEFAULT_SIGN_OUT_LABEL = "Sign out";
+const DEFAULT_MANAGE_API_KEYS_LABEL = "Manage API Keys";
+const DEFAULT_PROFILE_LABEL = "Profile";
+const DEFAULT_TRIGGER_CLASS = "flex items-center gap-2 px-2 py-1.5 rounded-full hover:bg-zinc-800 transition-colors";
+const DEFAULT_DROPDOWN_CLASS = "absolute right-0 top-full mt-2 w-72 bg-zinc-900 border border-zinc-800 rounded-xl shadow-2xl overflow-hidden z-50";
+
+export function UserButton({
+  showApiKeys = false,
+  signOutLabel = DEFAULT_SIGN_OUT_LABEL,
+  manageApiKeysLabel = DEFAULT_MANAGE_API_KEYS_LABEL,
+  profileHref,
+  profileLabel = DEFAULT_PROFILE_LABEL,
+  className = DEFAULT_TRIGGER_CLASS,
+  dropdownClassName = DEFAULT_DROPDOWN_CLASS,
+}: UserButtonProps) {
   const { user, isSignedIn, isLoading, logout } = useAuth();
   const [open, setOpen] = useState(false);
   const [showApiKeysModal, setShowApiKeysModal] = useState(false);
@@ -35,7 +66,7 @@ export function UserButton({ showApiKeys = false }: { showApiKeys?: boolean }) {
     <div ref={ref} className="relative">
       <button
         onClick={() => setOpen(!open)}
-        className="flex items-center gap-2 px-2 py-1.5 rounded-full hover:bg-zinc-800 transition-colors"
+        className={className}
       >
         {avatarUrl ? (
           <img
@@ -52,7 +83,7 @@ export function UserButton({ showApiKeys = false }: { showApiKeys?: boolean }) {
       </button>
 
       {open && (
-        <div className="absolute right-0 top-full mt-2 w-72 bg-zinc-900 border border-zinc-800 rounded-xl shadow-2xl overflow-hidden z-50">
+        <div className={dropdownClassName}>
           <div className="p-4 border-b border-zinc-800">
             <div className="flex items-center gap-3">
               {avatarUrl ? (
@@ -74,6 +105,16 @@ export function UserButton({ showApiKeys = false }: { showApiKeys?: boolean }) {
           </div>
 
           <div className="p-2">
+            {profileHref != null && profileHref !== "" && (
+              <Link
+                href={profileHref}
+                onClick={() => setOpen(false)}
+                className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-zinc-300 hover:bg-zinc-800 transition-colors text-sm"
+              >
+                <User className="w-4 h-4" />
+                {profileLabel}
+              </Link>
+            )}
             {showApiKeys && (
               <button
                 onClick={() => {
@@ -83,7 +124,7 @@ export function UserButton({ showApiKeys = false }: { showApiKeys?: boolean }) {
                 className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-zinc-300 hover:bg-zinc-800 transition-colors text-sm"
               >
                 <Key className="w-4 h-4" />
-                Manage API Keys
+                {manageApiKeysLabel}
               </button>
             )}
 
@@ -95,7 +136,7 @@ export function UserButton({ showApiKeys = false }: { showApiKeys?: boolean }) {
               className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-red-400 hover:bg-zinc-800 transition-colors text-sm"
             >
               <LogOut className="w-4 h-4" />
-              Sign out
+              {signOutLabel}
             </button>
           </div>
         </div>

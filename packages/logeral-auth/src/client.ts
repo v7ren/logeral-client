@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
-import { getAuthBaseUrl, getGeninAuthConfig } from "./config";
+import { getAuthBaseUrl, getLogeralAuthConfig } from "./config";
 
 export type User = {
   id: number;
@@ -39,13 +39,13 @@ function normalizeUser(
 function authHeaders(cookies?: string): HeadersInit {
   const headers: HeadersInit = {};
   if (cookies) (headers as Record<string, string>)["Cookie"] = cookies;
-  const pk = getGeninAuthConfig().publishableKey;
-  if (pk && pk.startsWith("pk_")) (headers as Record<string, string>)["X-Genin-Client-Id"] = pk;
+  const pk = getLogeralAuthConfig().publishableKey;
+  if (pk && pk.startsWith("pk_")) (headers as Record<string, string>)["X-Logeral-Client-Id"] = pk;
   return headers;
 }
 
 /**
- * Fetch current user from GeninAuth backend (GET /auth/me).
+ * Fetch current user from Logeral auth backend (GET /auth/me).
  */
 export async function getSession(cookies?: string): Promise<User | null> {
   try {
@@ -93,6 +93,13 @@ export function useAuth() {
     fetchUser();
   }, [fetchUser]);
 
+  const refetchIntervalMs = getLogeralAuthConfig().refetchInterval;
+  useEffect(() => {
+    if (refetchIntervalMs == null || refetchIntervalMs <= 0) return;
+    const id = setInterval(fetchUser, refetchIntervalMs);
+    return () => clearInterval(id);
+  }, [fetchUser, refetchIntervalMs]);
+
   const logout = useCallback(async () => {
     try {
       await fetch(`${getAuthBaseUrl()}/auth/logout`, {
@@ -103,7 +110,7 @@ export function useAuth() {
       setState({ user: null, isLoading: false, error: null });
       // If we're on a protected path, redirect to sign-in so we don't stay on a page that should require auth
       if (typeof window !== "undefined") {
-        const config = getGeninAuthConfig();
+        const config = getLogeralAuthConfig();
         const pathname = (window.location.pathname || "/").replace(/\/$/, "") || "/";
         const bases = (config.protectedPaths ?? []).map((p) => p.replace(/\/\*?$/, "").replace(/\/$/, "") || "/");
         const isProtected =

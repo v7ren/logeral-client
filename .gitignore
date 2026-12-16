@@ -30,17 +30,12 @@ yarn-debug.log*
 yarn-error.log*
 .pnpm-debug.log*
 
-
 # vercel
 .vercel
 
-# server (lives in separate repo: logeral-server)
-/logeral-server/
-
-# local / temp
-.cursor/
-temp
-.env.local
+# env
+.env*
+!.env.example
 
 # typescript
 *.tsbuildinfo

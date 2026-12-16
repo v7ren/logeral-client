@@ -6,33 +6,20 @@ import { logeralAuthConfig } from "@/logeral-auth.config";
 export default async function Page({
   searchParams,
 }: {
-  searchParams: Promise<{ auth?: string; next?: string }>;
+  searchParams: Promise<{ auth?: string; next?: string | string[] }>;
 }) {
-  const params = await searchParams;
-  const openAuth = params.auth === "open";
-  const nextPath = params.next ?? logeralAuthConfig.defaultRedirectAfterLogin ?? "/";
-
-  const cookieStore = await cookies();
-  const cookieHeader = cookieStore
-    .getAll()
-    .map((c) => `${c.name}=${c.value}`)
-    .join("; ");
-  const initialUser = await getSessionServer(cookieHeader);
+  const { auth, next } = await searchParams;
+  const user = await getSessionServer((await cookies()).toString());
 
   return (
     <main className="min-h-screen p-10">
-      <h1 className="text-3xl font-semibold">Landing</h1>
-      <div className="mt-6">
+      <h1 className="mb-6 text-3xl font-semibold">Logeral example</h1>
       <LandingLoginButton
-        initialOpenAuth={openAuth}
-        redirectTo={nextPath}
-        initialUser={initialUser}
+        initialOpenAuth={auth === "open"}
+        redirectTo={typeof next === "string" ? next : logeralAuthConfig.defaultRedirectAfterLogin}
+        initialUser={user}
         allowEmailPassword
-        signInLabel="Get started"
-        className="rounded-full bg-blue-600 px-6 py-2 text-white hover:bg-blue-700"
-        signedInDisplay="user-button"
       />
-      </div>
     </main>
   );
 }

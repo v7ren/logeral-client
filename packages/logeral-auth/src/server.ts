@@ -1,115 +1,36 @@
-/**
- * Server-only auth for Logeral. Use in Server Components, Route Handlers, and middleware.
- * For client components use getSession() and useAuth() from the main package.
- */
+/** For Server Components, route handlers and middleware. */
+import { NextResponse, type NextRequest } from "next/server";
+import { createLogeralAuthConfig, getAuthBaseUrl, type LogeralAuthConfig } from "./config";
+import { parseUser, type User } from "./user";
 
-import type { NextRequest } from "next/server";
-import { NextResponse } from "next/server";
-import type { LogeralAuthConfig } from "./config";
-import { createLogeralAuthConfig, getMiddlewareMatcher } from "./config";
+export { createLogeralAuthConfig };
+export type { LogeralAuthConfig, User };
 
-const DEFAULT_BASE =
-  typeof process !== "undefined" && process.env?.NEXT_PUBLIC_AUTH_BASE_URL
-    ? process.env.NEXT_PUBLIC_AUTH_BASE_URL
-    : "https://3001.v7ren.com";
-
-export type User = {
-  id: number;
-  email: string;
-  name: string;
-  avatar_url: string;
-  provider: string;
-};
-
-function normalize(
-  u: {
-    email?: string;
-    name?: string;
-    avatar_url?: string;
-    provider?: string;
-    id?: number;
-  } | null
-): User | null {
-  if (!u?.email) return null;
-  return {
-    id: typeof u.id === "number" ? u.id : 0,
-    email: u.email,
-    name: (u.name ?? "").trim() || u.email.split("@")[0],
-    avatar_url: u.avatar_url ?? "",
-    provider: u.provider ?? "password",
-  };
-}
-
-export type GetSessionServerOptions = {
-  authBaseUrl?: string;
-};
-
-/**
- * Get current user from Logeral auth backend (GET /auth/me). Pass the Cookie header from the request.
- * Optionally pass authBaseUrl (e.g. from your config) so the backend URL is consistent with middleware.
- */
+/** User of the session in this Cookie header, or null when signed out or when the backend is unreachable. */
 export async function getSessionServer(
-  cookieHeader?: string,
-  options?: GetSessionServerOptions
+  cookieHeader: string,
+  { authBaseUrl = getAuthBaseUrl() }: { authBaseUrl?: string } = {}
 ): Promise<User | null> {
-  const base = options?.authBaseUrl ?? DEFAULT_BASE;
-  const headers: HeadersInit = cookieHeader ? { Cookie: cookieHeader } : {};
   try {
-    const res = await fetch(`${base}/auth/me`, {
-      headers,
-      cache: "no-store",
-    });
-    if (res.ok) {
-      const data = await res.json();
-      return normalize(data?.user ?? null);
-    }
-    if (res.status === 401) return null;
-    return null;
-  } catch {
+    const res = await fetch(`${authBaseUrl}/auth/me`, { headers: { Cookie: cookieHeader }, cache: "no-store" });
+    return res.ok ? parseUser(await res.json()) : null;
+  } catch (err) {
+    console.error("logeral-auth: session check failed:", err);
     return null;
   }
 }
 
-/**
- * Create the auth middleware handler. Use with the same config as the rest of your app so
- * protected routes and sign-in redirect stay in sync.
- *
- * @example
- * // middleware.ts
- * import { createAuthMiddleware, getMiddlewareMatcher } from "logeral-auth/server";
- * import { logeralAuthConfig } from "./logeral-auth.config";
- * export const middleware = createAuthMiddleware(logeralAuthConfig);
- * export const config = { matcher: getMiddlewareMatcher(logeralAuthConfig.protectedPaths) };
- */
+/** Middleware that sends signed-out users to signInPath. Which paths it covers is set by your matcher. */
 export function createAuthMiddleware(config: LogeralAuthConfig) {
-  const {
-    authBaseUrl,
-    signInPath = "/",
-    nextParam = "next",
-    signInSearchParams = { auth: "open" },
-    protectedRouteBehavior = "redirect",
-  } = config;
+  const { authBaseUrl, signInPath = "/", nextParam = "next", signInSearchParams = { auth: "open" } } = config;
 
   return async function authMiddleware(req: NextRequest) {
-    // Only skip redirect when explicitly "in-place"; treat undefined/missing as "redirect"
-    if (String(protectedRouteBehavior) === "in-place") {
-      return NextResponse.next();
-    }
+    if (config.protectedRouteBehavior === "in-place") return NextResponse.next();
+    if (await getSessionServer(req.headers.get("cookie") ?? "", { authBaseUrl })) return NextResponse.next();
 
-    const cookieHeader = req.headers.get("cookie") ?? "";
-    const user = await getSessionServer(cookieHeader, { authBaseUrl });
-
-    if (!user) {
-      const url = new URL(signInPath, req.url);
-      url.searchParams.set(nextParam, req.nextUrl.pathname);
-      Object.entries(signInSearchParams).forEach(([k, v]) => url.searchParams.set(k, v));
-      return NextResponse.redirect(url);
-    }
-
-    return NextResponse.next();
+    const url = new URL(signInPath, req.url);
+    url.searchParams.set(nextParam, req.nextUrl.pathname + req.nextUrl.search);
+    for (const [key, value] of Object.entries(signInSearchParams)) url.searchParams.set(key, value);
+    return NextResponse.redirect(url);
   };
 }
-
-/** Re-export so apps can do: import { getMiddlewareMatcher } from "logeral-auth/server" */
-export { getMiddlewareMatcher, createLogeralAuthConfig };
-export type { LogeralAuthConfig } from "./config";

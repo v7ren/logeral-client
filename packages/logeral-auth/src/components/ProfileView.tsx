@@ -7,7 +7,6 @@ import { useAuth } from "../client";
 import { UserButton } from "./UserButton";
 
 export type ProfileViewProps = {
-  showApiKeys?: boolean;
   /** Page title in header. Default: "Profile". */
   title?: string;
   /** Save button label. Default: "Save". */
@@ -20,11 +19,8 @@ export type ProfileViewProps = {
   ctaHref?: string;
 };
 
-/**
- * Default profile view. Use in your app's profile page, e.g. src/app/profile/page.tsx
- */
+/** Profile page content: avatar, email and an editable display name. */
 export default function ProfileView({
-  showApiKeys = false,
   title = "Profile",
   saveLabel = "Save",
   cancelLabel = "Cancel",
@@ -86,16 +82,17 @@ export default function ProfileView({
     <main className="min-h-screen p-6 flex flex-col">
       <header className="flex items-center justify-between border-b border-zinc-200 dark:border-zinc-800 pb-4 mb-8">
         <h1 className="text-lg font-medium text-zinc-900 dark:text-zinc-100">{title}</h1>
-        <UserButton showApiKeys={showApiKeys} />
+        <UserButton />
       </header>
 
       <div className="max-w-md mx-auto w-full">
         <div className="bg-zinc-100 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl p-6">
           <div className="flex flex-col items-center text-center sm:flex-row sm:text-left sm:items-start gap-4">
             {avatarUrl ? (
+              // eslint-disable-next-line @next/next/no-img-element -- next/image needs the host in the app's config
               <img
                 src={avatarUrl}
-                alt={displayName}
+                alt=""
                 className="w-20 h-20 rounded-full bg-zinc-200 dark:bg-zinc-800 object-cover flex-shrink-0"
               />
             ) : (
@@ -111,7 +108,7 @@ export default function ProfileView({
                     value={nameInput}
                     onChange={(e) => setNameInput(e.target.value)}
                     className="w-full px-3 py-2 rounded-lg border border-zinc-300 dark:border-zinc-600 bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 text-lg font-semibold"
-                    placeholder="Display name"
+                    aria-label="Display name"
                     autoFocus
                     disabled={saving}
                   />
@@ -143,7 +140,7 @@ export default function ProfileView({
                   <button
                     onClick={startEdit}
                     className="p-1.5 rounded-md text-zinc-500 hover:text-zinc-700 dark:hover:text-zinc-300 hover:bg-zinc-200 dark:hover:bg-zinc-800 transition-colors"
-                    title="Rename"
+                    aria-label="Change display name"
                   >
                     <Pencil className="w-4 h-4" />
                   </button>
@@ -153,9 +150,6 @@ export default function ProfileView({
                 <Mail className="w-4 h-4 flex-shrink-0" />
                 <span className="truncate text-sm">{user.email}</span>
               </div>
-              <p className="text-xs text-zinc-500 dark:text-zinc-500 mt-2">
-                Signed in with {user.provider}
-              </p>
             </div>
           </div>
         </div>

@@ -1,13 +1,8 @@
 "use client";
 
-import { useEffect } from "react";
-import type { LogeralAuthConfig } from "./config";
-import { setLogeralAuthConfig } from "./config";
+import { setLogeralAuthConfig, type LogeralAuthConfig } from "./config";
 
-/**
- * Optional: wrap your app (e.g. in root layout) so client-side code uses the same config
- * as middleware (authBaseUrl, etc.). Pass the same config object you use in middleware.
- */
+/** Put this in your root layout so the components use the same config as the middleware. */
 export function LogeralAuthConfigProvider({
   config,
   children,
@@ -15,8 +10,7 @@ export function LogeralAuthConfigProvider({
   config: LogeralAuthConfig;
   children: React.ReactNode;
 }) {
-  useEffect(() => {
-    setLogeralAuthConfig(config);
-  }, [config]);
+  // Set while rendering, not in an effect: children read it on their first render.
+  setLogeralAuthConfig(config);
   return <>{children}</>;
 }

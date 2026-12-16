@@ -18,10 +18,7 @@ const DEFAULT_HREF = "/profile";
 const DEFAULT_CLASS =
   "inline-flex items-center justify-center px-4 py-2 rounded-md text-zinc-700 dark:text-zinc-300 hover:bg-zinc-200 dark:hover:bg-zinc-800 transition-colors";
 
-/**
- * Renders a Link to the profile page. Use in nav or header when you want a simple link.
- * href defaults to config.defaultProfileHref or "/profile".
- */
+/** Link to the profile page. */
 export default function ProfileLink({
   href,
   label = DEFAULT_LABEL,

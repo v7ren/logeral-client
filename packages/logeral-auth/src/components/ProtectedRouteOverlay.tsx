@@ -1,10 +1,10 @@
 "use client";
 
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import dynamic from "next/dynamic";
 import { useAuth } from "../client";
-import { getAuthBaseUrl, getLogeralAuthConfig } from "../config";
+import { getLogeralAuthConfig } from "../config";
 
 const AuthPopup = dynamic(() => import("./AuthPopup"), { ssr: false });
 
@@ -20,10 +20,10 @@ export type ProtectedRouteOverlayProps = {
 const DEFAULT_LOADING_CLASS = "min-h-screen flex items-center justify-center";
 
 /**
- * Use when protectedRouteBehavior is "in-place". Wraps protected route content;
- * if the user is not signed in, shows the login overlay on top. After login the page
- * refreshes so they stay on the same URL. If they close the overlay without logging in,
- * they are sent to signInPath so a refresh shows the main page.
+ * Blurs its children and shows the login popup until the user signs in.
+ *
+ * This is only visual: the children are still sent to the browser, signed in or not.
+ * Use protectedRouteBehavior "redirect" for anything that must stay private.
  */
 export default function ProtectedRouteOverlay({
   children,
@@ -34,13 +34,8 @@ export default function ProtectedRouteOverlay({
   const pathname = usePathname();
   const router = useRouter();
   const { user, isLoading } = useAuth();
-  const authBaseUrl = getAuthBaseUrl();
-  const { googleSignInUrl, signInPath = "/" } = getLogeralAuthConfig();
-  const [open, setOpen] = useState(false);
-
-  useEffect(() => {
-    if (!isLoading && !user) setOpen(true);
-  }, [isLoading, user]);
+  const { signInPath = "/" } = getLogeralAuthConfig();
+  const [open, setOpen] = useState(true);
 
   const handleOpenChange = useCallback(
     (nextOpen: boolean) => {
@@ -83,9 +78,7 @@ export default function ProtectedRouteOverlay({
         <AuthPopup
           open={open}
           onOpenChange={handleOpenChange}
-          authBaseUrl={authBaseUrl}
           redirectTo={pathname || "/"}
-          googleSignInUrl={googleSignInUrl}
           allowEmailPassword={allowEmailPassword}
           onLoginSuccess={handleLoginSuccess}
         />

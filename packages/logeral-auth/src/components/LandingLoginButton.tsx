@@ -1,12 +1,12 @@
 "use client";
 
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import dynamic from "next/dynamic";
 import { useAuth } from "../client";
-import type { User } from "../client";
-import { getAuthBaseUrl, getLogeralAuthConfig } from "../config";
+import type { User } from "../user";
+import { getLogeralAuthConfig } from "../config";
 import { UserButton } from "./UserButton";
 
 const AuthPopup = dynamic(() => import("./AuthPopup"), { ssr: false });
@@ -31,10 +31,8 @@ export type LandingLoginButtonProps = {
   signedInLabel?: string;
   /** URL for the link when logged in. Default: "/profile". */
   signedInHref?: string;
-  /** What to show when signed in: "link" (Profile link) or "user-button" (avatar dropdown). No custom component needed. */
+  /** What to show when signed in: "link" (Profile link) or "user-button" (avatar dropdown). */
   signedInDisplay?: "link" | "user-button";
-  /** When signedInDisplay is "user-button", show "Manage API Keys" in the dropdown. Only if backend supports /v1/api-keys. */
-  userButtonShowApiKeys?: boolean;
   /** Label shown while auth state is loading. Default: "Loading…". */
   loadingLabel?: string;
   /** Class name for the sign-in button and the signed-in link (used only when signedInDisplay is "link"). */
@@ -50,12 +48,8 @@ export type LandingLoginButtonProps = {
 };
 
 /**
- * Clerk-style landing CTA:
- * - Signed in → link (default "Profile" to /profile) or custom via renderSignedIn
- * - Not signed in → "Sign in" button (opens auth popup) or custom via renderSignIn
- * - Unknown → "Loading…" or custom via renderLoading
- * When the user closes the popup, the URL is cleaned to signInPath (no next/auth params) so
- * refresh shows the main page instead of re-opening the login.
+ * Sign-in button that becomes a profile link or avatar menu once the user is signed in.
+ * Closing the popup drops ?auth and ?next from the URL, so a refresh does not reopen it.
  */
 export default function LandingLoginButton({
   initialOpenAuth = false,
@@ -66,7 +60,6 @@ export default function LandingLoginButton({
   signedInLabel,
   signedInHref,
   signedInDisplay,
-  userButtonShowApiKeys = false,
   loadingLabel = DEFAULT_LOADING_LABEL,
   className = DEFAULT_BUTTON_CLASS,
   loadingClassName = DEFAULT_LOADING_CLASS,
@@ -77,9 +70,8 @@ export default function LandingLoginButton({
   const [open, setOpen] = useState(initialOpenAuth);
   const router = useRouter();
   const { isSignedIn, isLoading } = useAuth();
-  const authBaseUrl = getAuthBaseUrl();
   const config = getLogeralAuthConfig();
-  const { googleSignInUrl, signInPath = "/" } = config;
+  const { signInPath = "/" } = config;
 
   const resolvedSignInLabel = signInLabel ?? config.defaultSignInLabel ?? DEFAULT_SIGN_IN_LABEL;
   const resolvedSignedInLabel = signedInLabel ?? config.defaultSignedInLabel ?? DEFAULT_SIGNED_IN_LABEL;
@@ -100,10 +92,6 @@ export default function LandingLoginButton({
     [router, signInPath]
   );
 
-  useEffect(() => {
-    if (initialOpenAuth) setOpen(true);
-  }, [initialOpenAuth]);
-
   const knownSignedIn = Boolean(initialUser) || isSignedIn;
   const stillLoading = !initialUser && isLoading;
 
@@ -112,7 +100,7 @@ export default function LandingLoginButton({
       return <>{renderSignedIn({ href: resolvedSignedInHref })}</>;
     }
     if (resolvedSignedInDisplay === "user-button") {
-      return <UserButton showApiKeys={userButtonShowApiKeys} />;
+      return <UserButton />;
     }
     return (
       <Link href={resolvedSignedInHref} className={className}>
@@ -148,9 +136,7 @@ export default function LandingLoginButton({
       <AuthPopup
         open={open}
         onOpenChange={handleOpenChange}
-        authBaseUrl={authBaseUrl}
         redirectTo={redirectTo}
-        googleSignInUrl={googleSignInUrl}
         allowEmailPassword={allowEmailPassword}
       />
     </>
